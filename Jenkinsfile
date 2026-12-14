@@ -54,7 +54,6 @@ pipeline {
 
         stage('Reliability Testing') {
             steps {
-                echo 'Running reliability tests...'
                 sh "mvn -B test -Dtest='*ReliabilityTest'"
             }
         }
