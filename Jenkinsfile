@@ -18,7 +18,7 @@ pipeline {
     environment {
         SOURCE_JAR = 'target/lab09-1.0-SNAPSHOT.jar'
         TARGET_ENV = "${params.ENVIRONMENT ?: 'dev'}"
-        TARGET_DIR = "${params.DEPLOY_DIR ?: '/projects/lab08_deploy'}"
+        TARGET_DIR = "${params.DEPLOY_DIR ?: '/projects/lab09_deploy'}"
         MAVEN_OPTS = '-Dstyle.color=never'
     }
 
@@ -48,7 +48,14 @@ pipeline {
 
         stage('Test') {
             steps {
-                sh 'mvn -B test'
+                sh "mvn -B test -Dtest='!*ReliabilityTest'"
+            }
+        }
+
+        stage('Reliability Testing') {
+            steps {
+                echo 'Running reliability tests...'
+                sh "mvn -B test -Dtest='*ReliabilityTest'"
             }
         }
 
