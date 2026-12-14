@@ -9,14 +9,14 @@ pipeline {
         )
         string(
             name: 'DEPLOY_DIR',
-            defaultValue: '/projects/lab08_deploy',
+            defaultValue: '/projects/lab09_deploy',
             trim: true,
             description: 'Каталог развертывания внутри контейнера Jenkins'
         )
     }
 
     environment {
-        SOURCE_JAR = 'target/lab08-1.0-SNAPSHOT.jar'
+        SOURCE_JAR = 'target/lab09-1.0-SNAPSHOT.jar'
         TARGET_ENV = "${params.ENVIRONMENT ?: 'dev'}"
         TARGET_DIR = "${params.DEPLOY_DIR ?: '/projects/lab08_deploy'}"
         MAVEN_OPTS = '-Dstyle.color=never'
