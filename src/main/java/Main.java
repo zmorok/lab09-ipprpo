@@ -4,6 +4,7 @@ import io.micrometer.prometheusmetrics.PrometheusConfig;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import model.Customer;
 import model.Dish;
+import notification.FailingNotificationService;
 import repository.OrderRepository;
 import service.OrderService;
 
@@ -37,64 +38,82 @@ public class Main {
         ApplicationConfig config = ApplicationConfig.load();
         OrderRepository repository = new OrderRepository();
         OrderService orderService = new OrderService(repository, config, prometheusRegistry);
+        OrderService failingNotificationService = new OrderService(
+                repository, config, prometheusRegistry, new FailingNotificationService());
 
         Customer customer1 = new Customer(1, "Иванов", "Иван", "Иванович", "123", 10000.0);
-        Customer customer2 = new Customer(1, "Дмитриев", "Дмитрий", "Дмитриевич", "321", 400.0);
+        Customer customer2 = new Customer(2, "Дмитриев", "Дмитрий", "Дмитриевич", "321", 400.0);
         Dish dish1 = new Dish(1, "Стейк", new String[]{}, 500.0);
-        Dish dish2 = new Dish(1, "Креветка", new String[]{}, 50.0);
+        Dish dish2 = new Dish(2, "Креветка", new String[]{}, 50.0);
+        Dish freeDish = new Dish(3, "Бесплатный соус", new String[]{}, 0.0);
 
-        runInitialOperations(orderService, customer1, customer2, dish1, dish2);
+        runInitialOperations(orderService, failingNotificationService, customer1, dish1, dish2);
 
         Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8);
         while (true) {
-            System.out.print("\033[H\033[2J");
-            System.out.flush();
-
             System.out.println();
             System.out.println("Выберите действие:");
             System.out.println("1 - Успешный заказ (Стейк + Креветка)");
-            System.out.println("2 - Ошибка (недостаточно средств)");
-            System.out.println("3 - Ошибка (пустой список блюд)");
-            System.out.println("4 - Очистить консоль");
-            System.out.println("5 - Показать значения метрик");
+            System.out.println("2 - Ошибка: недостаточно средств");
+            System.out.println("3 - Ошибка: пустой список блюд");
+            System.out.println("4 - Ошибка: отрицательное количество товаров (-2)");
+            System.out.println("5 - Ошибка: заказ с нулевой суммой (0.0)");
+            System.out.println("6 - Ошибка: сумма меньше минимальной (Креветка 50.0)");
+            System.out.println("7 - Сбой службы уведомлений (FailingNotificationService)");
+            System.out.println("8 - Показать значения метрик");
+            System.out.println("9 - Очистить консоль");
             System.out.println("0 - Выход");
 
             String choice = scanner.nextLine().trim();
 
             switch (choice) {
                 case "1":
-                    try {
+                    runSafely("Заказ (Стейк + Креветка)", () -> {
                         orderService.createOrder(customer1, List.of(dish1, dish2));
-                    } catch (Exception e) {
-                        System.out.println("Ошибка при оформлении заказа: " + e.getMessage());
-                    }
+                    });
                     break;
                 case "2":
-                    try {
+                    runSafely("Недостаточно средств", () -> {
                         orderService.createOrder(customer2, List.of(dish1));
-                    } catch (Exception e) {
-                        System.out.println("Ошибка при оформлении заказа: " + e.getMessage());
-                    }
+                    });
                     break;
                 case "3":
-                    try {
+                    runSafely("Пустой список блюд", () -> {
                         orderService.createOrder(customer1, List.of());
-                    } catch (Exception e) {
-                        System.out.println("Ошибка при оформлении заказа: " + e.getMessage());
-                    }
+                    });
                     break;
                 case "4":
-                    clearConsole();
+                    runSafely("Отрицательное количество", () -> {
+                        orderService.createOrder(customer1, dish1, -2);
+                    });
                     break;
                 case "5":
+                    runSafely("Нулевая сумма заказа", () -> {
+                        orderService.createOrder(customer1, List.of(freeDish));
+                    });
+                    break;
+                case "6":
+                    runSafely("Сумма меньше минимальной", () -> {
+                        orderService.createOrder(customer1, List.of(dish2));
+                    });
+                    break;
+                case "7":
+                    runSafely("Сбой службы уведомлений", () -> {
+                        failingNotificationService.createOrder(customer1, List.of(dish1));
+                    });
+                    break;
+                case "8":
                     printRawMetrics(prometheusRegistry);
+                    break;
+                case "9":
+                    clearConsole();
                     break;
                 case "0":
                     System.out.println("Остановка сервера...");
                     server.stop(0);
                     return;
                 default:
-                    System.out.println("Неизвестная команда, введите 1, 2, 3 или 0.");
+                    System.out.println("Неизвестная команда, введите 0-9.");
                     break;
             }
         }
@@ -102,24 +121,30 @@ public class Main {
 
     private static void runInitialOperations(
             OrderService orderService,
-            Customer customer1, Customer customer2,
-            Dish dish1, Dish dish2) {
-        try {
-            orderService.createOrder(customer1, List.of(dish1, dish2));
-        } catch (Exception e) {
-            System.out.println("Операция 1 завершилась с ошибкой: " + e.getMessage());
-        }
+            OrderService failingNotificationService,
+            Customer customer,
+            Dish dish1,
+            Dish dish2) {
+        runSafely("Операция 1 (успешный заказ)", () -> {
+            orderService.createOrder(customer, List.of(dish1, dish2));
+        });
+        runSafely("Операция 2 (отрицательное количество)", () -> {
+            orderService.createOrder(customer, dish1, -2);
+        });
+        runSafely("Операция 3 (отказ службы уведомлений)", () -> {
+            failingNotificationService.createOrder(customer, List.of(dish1));
+        });
+        runSafely("Операция 4 (восстановление после ошибки)", () -> {
+            orderService.createOrder(customer, List.of(dish1));
+        });
+    }
 
+    private static void runSafely(String label, Runnable action) {
         try {
-            orderService.createOrder(customer2, List.of(dish1));
-        } catch (Exception e) {
-            System.out.println("Операция 2 завершилась с ошибкой: " + e.getMessage());
-        }
-
-        try {
-            orderService.createOrder(customer1, List.of());
-        } catch (Exception e) {
-            System.out.println("Операция 3 завершилась с ошибкой: " + e.getMessage());
+            action.run();
+            System.out.println(label + " -> выполнено");
+        } catch (RuntimeException e) {
+            System.out.println(label + " -> ошибка: " + e.getMessage());
         }
     }
 
