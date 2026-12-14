@@ -185,7 +185,7 @@ public class OrderService {
         } catch (RuntimeException e) {
             errorOperationsCounter.increment();
             totalErrorsCounter.increment();
-            logger.error("Ошибка сохранения заказа клиента {}", customer.id, e);
+            logger.error("Ошибка сохранения заказа клиента {}: {}", customer.id, e.getMessage());
             throw e;
         }
 
@@ -207,7 +207,7 @@ public class OrderService {
                     String.format("Заказ №%d на сумму %.2f оформлен", order.id, order.price));
         } catch (RuntimeException e) {
             totalErrorsCounter.increment();
-            logger.error("Ошибка отправки уведомления по заказу №{}: {}", order.id, e.getMessage(), e);
+            logger.error("Ошибка отправки уведомления по заказу №{}: {}", order.id, e.getMessage());
         }
 
         return order;
