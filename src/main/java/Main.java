@@ -118,6 +118,9 @@ public class Main {
                     System.out.println("Неизвестная команда, введите 0-9.");
                     break;
             }
+
+            System.out.print("\nНажмите Enter, чтобы продолжить...");
+            scanner.nextLine();
         }
     }
 
