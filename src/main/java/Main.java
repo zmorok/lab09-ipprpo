@@ -52,6 +52,8 @@ public class Main {
         Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8);
         while (true) {
             System.out.println();
+            clearConsoleAnsi();
+            getConfigInfo(config);
             System.out.println("Выберите действие:");
             System.out.println("1 - Успешный заказ (Стейк + Креветка)");
             System.out.println("2 - Ошибка: недостаточно средств");
@@ -117,6 +119,17 @@ public class Main {
                     break;
             }
         }
+    }
+
+    public static void clearConsoleAnsi() {
+        System.out.print("\033[H\033[2J");
+        System.out.flush();
+    }
+
+    private static void getConfigInfo(ApplicationConfig config) {
+        System.out.printf("Конфиг: env=%s | minOrder=%.2f | delivery=%.2f | discount=%.1f%% | secretSet=%s%n",
+                config.getEnvironment(), config.getMinOrderAmount(),
+                config.getDeliveryCost(), config.getAdminPromoDiscount(), config.hasAdminPromoSecret());
     }
 
     private static void runInitialOperations(
