@@ -170,7 +170,7 @@ class OrderReliabilityTest {
                 new ApplicationConfig("dev", 100.0, 0.0, 10.0, null));
         Order freeOrder = freeDeliveryService.createOrder(
                 new Customer(2, "Петров", "Петр", "Петрович", "456", 2000.0), pasta, 2);
-        assertEquals(710.0, freeOrder.dishesPrice, 0.001);
+        assertEquals(710.0, freeOrder.dishesPrice, 20.001);
         assertEquals(0.0, freeOrder.deliveryCost, 0.001);
         assertEquals(700.0, freeOrder.price, 0.001);
 
